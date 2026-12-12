@@ -62,10 +62,6 @@ function renderResponse(conversation, side, response) {
       <span class="badge badge-${side}">${LABELS[side]}</span>
       ${model ? `<code class="model">${escapeHtml(model)}</code>` : ""}
     </header>`;
-  if (!response) {
-    return `<div class="response response-${side} response-missing">${header}
-      <p class="missing">Diese Frage wurde der ${LABELS[side].toLowerCase()} Version nicht gestellt.</p></div>`;
-  }
   const thinking = response.thinking
     ? `<details class="thinking" open>
         <summary>Denktext <span class="count">${wordCount(response.thinking)} Wörter</span></summary>
@@ -79,10 +75,21 @@ function renderResponse(conversation, side, response) {
     </div></div>`;
 }
 
+// A turn answered by only one version gets the full width instead of an empty column.
+function renderResponses(conversation, turn) {
+  const answered = conversation.sides.filter((side) => turn[side]);
+  const skipped = conversation.sides.filter((side) => !turn[side]);
+  const notes = skipped
+    .map((side) => `<p class="skipped">Diese Frage wurde der ${LABELS[side].toLowerCase()} Version nicht gestellt.</p>`)
+    .join("");
+  return `${notes}<div class="responses cols-${answered.length}">
+      ${answered.map((side) => renderResponse(conversation, side, turn[side])).join("")}
+    </div>`;
+}
+
 function renderConversation(conversation) {
   const title = conversation.meta.title || conversation.slug;
   document.title = `${title} · Gespräche mit Qwen4`;
-  const columns = conversation.sides.length;
   const turns = conversation.turns
     .map(
       (turn, index) => `
@@ -91,9 +98,7 @@ function renderConversation(conversation) {
           <div class="prompt-label">Frage${conversation.turns.length > 1 ? ` ${index + 1}` : ""}</div>
           <div class="prompt-text">${renderPlain(turn.prompt)}</div>
         </div>
-        <div class="responses cols-${columns}">
-          ${conversation.sides.map((side) => renderResponse(conversation, side, turn[side])).join("")}
-        </div>
+        ${renderResponses(conversation, turn)}
       </section>`,
     )
     .join("");
