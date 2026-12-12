@@ -55,53 +55,49 @@ function renderList(conversations) {
     <ul class="cards">${items}</ul>`;
 }
 
-function renderResponse(conversation, side, response) {
-  const model = conversation.meta[side];
-  const header = `
-    <header class="response-head">
-      <span class="badge badge-${side}">${LABELS[side]}</span>
-      ${model ? `<code class="model">${escapeHtml(model)}</code>` : ""}
-    </header>`;
+function renderMessage(turn, response, number) {
   const thinking = response.thinking
     ? `<details class="thinking" open>
         <summary>Denktext <span class="count">${wordCount(response.thinking)} Wörter</span></summary>
         <div class="thinking-text">${renderPlain(response.thinking)}</div>
       </details>`
     : `<p class="no-thinking">Kein Denktext vorhanden.</p>`;
-  return `<div class="response response-${side}">${header}${thinking}
-    <div class="answer">
-      <div class="answer-label">Antwort</div>
-      <div class="answer-text">${renderMarkdown(response.answer)}</div>
-    </div></div>`;
+  return `
+    <section class="exchange">
+      <div class="prompt">
+        <div class="prompt-label">Frage${number ? ` ${number}` : ""}</div>
+        <div class="prompt-text">${renderPlain(turn.prompt)}</div>
+      </div>
+      ${thinking}
+      <div class="answer">
+        <div class="answer-label">Antwort</div>
+        <div class="answer-text">${renderMarkdown(response.answer)}</div>
+      </div>
+    </section>`;
 }
 
-// A turn answered by only one version gets the full width instead of an empty column.
-function renderResponses(conversation, turn) {
-  const answered = conversation.sides.filter((side) => turn[side]);
-  const skipped = conversation.sides.filter((side) => !turn[side]);
-  const notes = skipped
-    .map((side) => `<p class="skipped">Diese Frage wurde der ${LABELS[side].toLowerCase()} Version nicht gestellt.</p>`)
-    .join("");
-  return `${notes}<div class="responses cols-${answered.length}">
-      ${answered.map((side) => renderResponse(conversation, side, turn[side])).join("")}
+// One continuous thread per model: each question followed by its thinking and answer.
+function renderThread(conversation, side) {
+  const model = conversation.meta[side];
+  const numbered = conversation.turns.length > 1;
+  return `
+    <div class="thread thread-${side}">
+      <header class="thread-head">
+        <span class="badge badge-${side}">${LABELS[side]}</span>
+        ${model ? `<code class="model">${escapeHtml(model)}</code>` : ""}
+      </header>
+      ${conversation.turns
+        .map((turn, index) => (turn[side] ? renderMessage(turn, turn[side], numbered && index + 1) : ""))
+        .join("")}
     </div>`;
 }
 
 function renderConversation(conversation) {
   const title = conversation.meta.title || conversation.slug;
   document.title = `${title} · Gespräche mit Qwen4`;
-  const turns = conversation.turns
-    .map(
-      (turn, index) => `
-      <section class="turn">
-        <div class="prompt">
-          <div class="prompt-label">Frage${conversation.turns.length > 1 ? ` ${index + 1}` : ""}</div>
-          <div class="prompt-text">${renderPlain(turn.prompt)}</div>
-        </div>
-        ${renderResponses(conversation, turn)}
-      </section>`,
-    )
-    .join("");
+  const threads = `<div class="threads cols-${conversation.sides.length}">
+      ${conversation.sides.map((side) => renderThread(conversation, side)).join("")}
+    </div>`;
   main.innerHTML = `
     <nav class="back"><a href="#">← Alle Gespräche</a></nav>
     <article>
@@ -110,7 +106,7 @@ function renderConversation(conversation) {
         <div class="card-meta"><span>${formatDate(conversation.meta.date)}</span><span class="badges">${sideBadges(conversation)}</span></div>
         ${conversation.meta.note ? `<p class="note">${escapeHtml(conversation.meta.note)}</p>` : ""}
       </header>
-      ${turns}
+      ${threads}
     </article>`;
   window.scrollTo(0, 0);
 }

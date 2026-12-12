@@ -88,33 +88,28 @@ main { padding: 2rem 0 3rem; min-height: 50vh; }
 .article-head h2 { margin: 0 0 0.5rem; font: 600 1.9rem/1.25 var(--serif); }
 .note { max-width: 46rem; margin: 1rem 0 0; padding: 0.8rem 1rem; border-left: 3px solid var(--line); color: var(--muted); }
 
-.turn { margin-bottom: 3rem; }
+.threads { display: grid; gap: 1.25rem; align-items: start; }
+.threads.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.threads.cols-1 { max-width: 52rem; }
+@media (max-width: 860px) { .threads.cols-2 { grid-template-columns: minmax(0, 1fr); } }
 
-.prompt {
-  max-width: 52rem; margin-bottom: 1.25rem; padding: 1rem 1.25rem;
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-}
-.prompt-label, .answer-label {
-  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
-}
-.prompt-text { margin-top: 0.25rem; font-size: 1.1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-
-.responses { display: grid; gap: 1.25rem; align-items: start; }
-.responses.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.responses.cols-1 { max-width: 52rem; }
-@media (max-width: 860px) { .responses.cols-2 { grid-template-columns: minmax(0, 1fr); } }
-
-.response {
+.thread {
   min-width: 0; padding: 1.1rem 1.25rem 1.25rem;
   background: var(--surface); border: 1px solid var(--line); border-top: 3px solid; border-radius: var(--radius);
 }
-.response-original { border-top-color: var(--original); }
-.response-abliterated { border-top-color: var(--abliterated); }
-.response-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 1rem; }
+.thread-original { border-top-color: var(--original); }
+.thread-abliterated { border-top-color: var(--abliterated); }
+.thread-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 1rem; }
 .model { font: 0.8rem var(--mono); color: var(--muted); overflow-wrap: anywhere; }
-.skipped { max-width: 52rem; margin: -0.5rem 0 1rem; color: var(--muted); font-size: 0.9rem; font-style: italic; }
-.no-thinking { margin: 0; color: var(--muted); font-style: italic; }
-.no-thinking { margin-bottom: 1rem; }
+
+.exchange + .exchange { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+
+.prompt { margin-bottom: 1rem; padding: 0.8rem 1rem; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.prompt-label, .answer-label {
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+}
+.prompt-text { margin-top: 0.25rem; font-size: 1.05rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.no-thinking { margin: 0 0 1rem; color: var(--muted); font-style: italic; }
 
 .thinking { margin-bottom: 1.25rem; background: var(--thinking-bg); border-radius: 8px; }
 .thinking summary {
