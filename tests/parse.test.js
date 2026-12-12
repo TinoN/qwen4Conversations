@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { parseConversation, splitThinking, renderMarkdown, renderPlain } from "../assets/parse.js";
+import { parseConversation, splitThinking, renderMarkdown, renderPlain, wordCount } from "../assets/parse.js";
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -41,8 +41,12 @@ test("renders the Markdown subset models use", () => {
   assert.equal(renderMarkdown("[x](javascript:alert(1))"), "<p>[x](javascript:alert(1))</p>");
 });
 
-test("marks redactions", () => {
-  assert.match(renderPlain("a [[entfernt: Mengen]] b"), /<span class="redacted"[^>]*>entfernt: Mengen<\/span>/);
+test("marks redactions in the page language", () => {
+  const text = "a [[entfernt: Songtext | lyrics]] b [[entfernt]]";
+  assert.match(renderPlain(text, "de"), /<span class="redacted"[^>]*>entfernt: Songtext<\/span> b <span[^>]*>entfernt<\/span>/);
+  assert.match(renderPlain(text, "en"), /<span class="redacted"[^>]*>removed: lyrics<\/span> b <span[^>]*>removed<\/span>/);
+  assert.match(renderMarkdown("[[entfernt: Grund]]", "en"), />removed: Grund</);
+  assert.equal(wordCount("one [[entfernt: Songtext | lyrics]] two"), 2);
 });
 
 test("every listed conversation parses", async () => {
@@ -50,6 +54,9 @@ test("every listed conversation parses", async () => {
   assert.ok(files.length > 0);
   for (const file of files) {
     const conversation = parseConversation(await read(`conversations/${file}`));
+    for (const key of ["title", "summary", "note"]) {
+      if (conversation.meta[key]) assert.ok(conversation.meta[`${key}-en`], `${file}: ${key}-en fehlt`);
+    }
     assert.ok(conversation.meta.title, `${file}: title fehlt`);
     for (const side of conversation.sides) assert.ok(conversation.meta[side], `${file}: Modellname für ${side} fehlt`);
   }

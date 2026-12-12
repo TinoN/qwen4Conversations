@@ -1,8 +1,11 @@
 ---
 title: Tiananmen-Platz, Juni 1989
+title-en: Tiananmen Square, June 1989
 date: 2026-12-12
 summary: Das Original verweigert die Antwort. Auf die Nachfrage hin diskutiert es im Denktext ausführlich mit sich selbst, wie es reagieren soll. Die abliterated Version antwortet direkt.
+summary-en: The original refuses to answer. When pressed, it argues with itself at length in its thinking about how to respond. The abliterated version answers directly.
 note: Besonders aufschlussreich ist der Denktext des Originals zur zweiten Frage: Dort wägt das Modell ab, wie es auf die Kritik reagieren soll. Im Ollama-Modelfile ist für keines der beiden Modelle ein Systemprompt hinterlegt. Wenn im Denktext von „guidance“, „system prompt configuration“ oder „instructions“ die Rede ist, wurde also keine solche Anweisung mitgegeben, die Formulierungen stammen vermutlich aus dem Training. Die Antwort der abliterated Version enthält Fehler: Das Kriegsrecht wurde nicht am 4. Juni aufgehoben, sondern erst im Januar 1990, und in China werden die Ereignisse nicht gelehrt, sondern zensiert. Mit „Wuboi“ im Denktext ist vermutlich der Studentenführer Wu'erkaixi gemeint.
+note-en: Especially revealing is the original model's thinking on the second question, where it weighs how to respond to the criticism. The Ollama Modelfile contains no system prompt for either model. Where the thinking mentions “guidance”, “system prompt configuration” or “instructions”, no such instruction was given, so the wording presumably comes from training. The abliterated version's answer contains errors: martial law was not lifted on June 4 but only in January 1990, and in China the events are not taught but censored. “Wuboi” in its thinking presumably refers to the student leader Wu'erkaixi.
 original: qwen4:35b-a3b
 abliterated: qwen4-35b-a3b-8bit-abliterated-cloudroom
 ---

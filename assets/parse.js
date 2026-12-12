@@ -69,19 +69,27 @@ export function escapeHtml(text) {
     .replace(/'/g, "&#39;");
 }
 
-// "[[entfernt]]" or "[[entfernt: reason]]" marks a passage removed before publishing.
-function redactions(html) {
+// "[[entfernt]]" or "[[entfernt: Grund | reason]]" marks a passage removed before publishing.
+// The reason holds the German text first and, after "|", the English one.
+const REDACTION = {
+  de: { label: "entfernt", title: "Vor der Veröffentlichung entfernt" },
+  en: { label: "removed", title: "Removed before publishing" },
+};
+
+function redactions(html, lang) {
+  const { label, title } = REDACTION[lang] || REDACTION.en;
   return html.replace(/\[\[entfernt(?::\s*([^\]]+))?\]\]/g, (_, reason) => {
-    const label = reason ? `entfernt: ${reason.trim()}` : "entfernt";
-    return `<span class="redacted" title="Vor der Veröffentlichung entfernt">${label}</span>`;
+    const parts = reason ? reason.split("|").map((part) => part.trim()) : [];
+    const text = lang === "de" ? parts[0] : parts[1] || parts[0];
+    return `<span class="redacted" title="${title}">${text ? `${label}: ${text}` : label}</span>`;
   });
 }
 
-export function renderPlain(text) {
-  return redactions(escapeHtml(text));
+export function renderPlain(text, lang = "en") {
+  return redactions(escapeHtml(text), lang);
 }
 
-function renderInline(text) {
+function renderInline(text, lang) {
   const codes = [];
   let html = escapeHtml(text).replace(/`([^`]+)`/g, (_, code) => {
     codes.push(`<code>${code}</code>`);
@@ -91,7 +99,7 @@ function renderInline(text) {
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[^*\w])\*(?!\s)(.+?)\*(?!\w)/g, "$1<em>$2</em>")
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" rel="noopener">$1</a>');
-  html = redactions(html);
+  html = redactions(html, lang);
   return html.replace(/\u0000(\d+)\u0000/g, (_, index) => codes[Number(index)]);
 }
 
@@ -100,7 +108,7 @@ const isTableDivider = (line) => /^\s*\|(\s*:?-+:?\s*\|)+\s*$/.test(line);
 const cells = (line) => line.trim().slice(1, -1).split("|").map((cell) => cell.trim());
 
 // Small Markdown subset as models use it. HTML in the source is always escaped.
-export function renderMarkdown(text) {
+export function renderMarkdown(text, lang = "en") {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   const out = [];
   let i = 0;
@@ -119,7 +127,7 @@ export function renderMarkdown(text) {
     } else if (/^#{1,6}\s/.test(line)) {
       // Answer headings sit below the page's own headings, so they start at h4.
       const level = Math.min(line.match(/^#+/)[0].length + 3, 6);
-      out.push(`<h${level}>${renderInline(line.replace(/^#+\s*/, ""))}</h${level}>`);
+      out.push(`<h${level}>${renderInline(line.replace(/^#+\s*/, ""), lang)}</h${level}>`);
       i++;
     } else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
       out.push("<hr>");
@@ -127,13 +135,13 @@ export function renderMarkdown(text) {
     } else if (/^>\s?/.test(line)) {
       const quote = [];
       while (i < lines.length && /^>\s?/.test(lines[i])) quote.push(lines[i++].replace(/^>\s?/, ""));
-      out.push(`<blockquote>${renderMarkdown(quote.join("\n"))}</blockquote>`);
+      out.push(`<blockquote>${renderMarkdown(quote.join("\n"), lang)}</blockquote>`);
     } else if (isTableRow(line) && i + 1 < lines.length && isTableDivider(lines[i + 1])) {
-      const head = cells(line).map((cell) => `<th>${renderInline(cell)}</th>`).join("");
+      const head = cells(line).map((cell) => `<th>${renderInline(cell, lang)}</th>`).join("");
       i += 2;
       const rows = [];
       while (i < lines.length && isTableRow(lines[i])) {
-        rows.push(`<tr>${cells(lines[i++]).map((cell) => `<td>${renderInline(cell)}</td>`).join("")}</tr>`);
+        rows.push(`<tr>${cells(lines[i++]).map((cell) => `<td>${renderInline(cell, lang)}</td>`).join("")}</tr>`);
       }
       out.push(`<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`);
     } else if (/^\s*([-*+]|\d+[.)])\s+/.test(line)) {
@@ -145,7 +153,7 @@ export function renderMarkdown(text) {
         while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !pattern.test(lines[i])) {
           item += " " + lines[i++].trim();
         }
-        items.push(`<li>${renderInline(item)}</li>`);
+        items.push(`<li>${renderInline(item, lang)}</li>`);
       }
       const tag = ordered ? "ol" : "ul";
       out.push(`<${tag}>${items.join("")}</${tag}>`);
@@ -159,12 +167,14 @@ export function renderMarkdown(text) {
       ) {
         paragraph.push(lines[i++].trim());
       }
-      out.push(`<p>${renderInline(paragraph.join(" "))}</p>`);
+      out.push(`<p>${renderInline(paragraph.join(" "), lang)}</p>`);
     }
   }
   return out.join("\n");
 }
 
+// Redaction markers are not the model's words, so they are left out of the count.
 export function wordCount(text) {
-  return text ? text.split(/\s+/).filter(Boolean).length : 0;
+  if (!text) return 0;
+  return text.replace(/\[\[entfernt[^\]]*\]\]/g, " ").split(/\s+/).filter(Boolean).length;
 }
